@@ -1,0 +1,427 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Promemoria</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      overflow: hidden;
+      font-family: ui-rounded, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: white;
+      background: #070817;
+    }
+
+    canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .scene {
+      position: relative;
+      z-index: 3;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 28px;
+      text-align: center;
+      isolation: isolate;
+    }
+
+    .aura {
+      position: absolute;
+      width: min(92vw, 520px);
+      aspect-ratio: 1;
+      border-radius: 50%;
+      background:
+        radial-gradient(circle, rgba(255,255,255,.28) 0 3%, transparent 4%),
+        conic-gradient(from 180deg, transparent, rgba(255,96,150,.65), rgba(170,130,255,.58), rgba(95,210,255,.52), transparent);
+      filter: blur(16px);
+      opacity: .72;
+      animation: rotate 18s linear infinite, breathe 5s ease-in-out infinite;
+      z-index: -2;
+    }
+
+    .aura::before,
+    .aura::after {
+      content: "";
+      position: absolute;
+      inset: 9%;
+      border-radius: inherit;
+      border: 1px solid rgba(255,255,255,.18);
+      box-shadow:
+        0 0 36px rgba(255,105,165,.38),
+        inset 0 0 42px rgba(255,255,255,.08);
+    }
+
+    .aura::after {
+      inset: 22%;
+      animation: rotate 9s linear infinite reverse;
+    }
+
+    .heart {
+      position: absolute;
+      width: min(42vw, 220px);
+      aspect-ratio: 1;
+      transform: rotate(-45deg);
+      border-radius: 20% 0 22% 20%;
+      background: linear-gradient(135deg, #ffb3c7, #ff4d8d 55%, #b5175a);
+      box-shadow:
+        0 0 55px rgba(255,77,141,.62),
+        0 0 120px rgba(255,77,141,.34),
+        inset 14px 16px 24px rgba(255,255,255,.34),
+        inset -18px -22px 35px rgba(74,0,45,.28);
+      z-index: -1;
+      animation: heartBeat 1.7s ease-in-out infinite, float 5s ease-in-out infinite;
+    }
+
+    .heart::before,
+    .heart::after {
+      content: "";
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: inherit;
+    }
+
+    .heart::before {
+      top: -50%;
+      left: 0;
+    }
+
+    .heart::after {
+      top: 0;
+      left: 50%;
+    }
+
+    h1 {
+      width: min(92vw, 680px);
+      margin: 0;
+      font-size: clamp(34px, 10vw, 72px);
+      line-height: .98;
+      letter-spacing: 0;
+      text-wrap: balance;
+      text-shadow:
+        0 4px 20px rgba(255,255,255,.24),
+        0 0 44px rgba(255,90,150,.68),
+        0 0 110px rgba(130,180,255,.42);
+      animation: reveal 1.4s cubic-bezier(.2,.9,.2,1) both, glow 3.4s ease-in-out infinite;
+    }
+
+    .rings {
+      position: absolute;
+      width: min(86vw, 480px);
+      aspect-ratio: 1;
+      border-radius: 50%;
+      z-index: -1;
+      animation: rotate 14s linear infinite;
+    }
+
+    .ring {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      border: 1px solid rgba(255,255,255,.2);
+      transform: rotateX(64deg);
+      box-shadow: 0 0 26px rgba(180,150,255,.25);
+    }
+
+    .ring:nth-child(2) {
+      transform: rotateX(64deg) rotateZ(60deg);
+      scale: .82;
+      opacity: .68;
+    }
+
+    .ring:nth-child(3) {
+      transform: rotateX(64deg) rotateZ(120deg);
+      scale: 1.16;
+      opacity: .42;
+    }
+
+    @keyframes reveal {
+      from {
+        opacity: 0;
+        transform: translateY(18px) scale(.96);
+        filter: blur(14px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+        filter: blur(0);
+      }
+    }
+
+    @keyframes glow {
+      0%, 100% {
+        text-shadow:
+          0 4px 20px rgba(255,255,255,.22),
+          0 0 42px rgba(255,90,150,.62),
+          0 0 96px rgba(130,180,255,.36);
+      }
+      50% {
+        text-shadow:
+          0 4px 24px rgba(255,255,255,.34),
+          0 0 72px rgba(255,90,150,.9),
+          0 0 145px rgba(130,180,255,.58);
+      }
+    }
+
+    @keyframes heartBeat {
+      0%, 100% { scale: 1; }
+      45% { scale: 1.09; }
+    }
+
+    @keyframes float {
+      0%, 100% { translate: 0 10px; }
+      50% { translate: 0 -12px; }
+    }
+
+    @keyframes rotate {
+      to { rotate: 360deg; }
+    }
+
+    @keyframes breathe {
+      0%, 100% { scale: .94; opacity: .6; }
+      50% { scale: 1.07; opacity: .9; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="sky"></canvas>
+
+  <main class="scene" id="scene">
+    <div class="aura"></div>
+    <div class="rings">
+      <i class="ring"></i>
+      <i class="ring"></i>
+      <i class="ring"></i>
+    </div>
+    <div class="heart"></div>
+    <h1>piccolo promemoria su quanto ti voglio bene</h1>
+  </main>
+
+  <script>
+    const canvas = document.getElementById("sky");
+    const ctx = canvas.getContext("2d");
+    const scene = document.getElementById("scene");
+
+    let width = 0;
+    let height = 0;
+    let dpr = 1;
+    let stars = [];
+    let comets = [];
+    let sparks = [];
+    let nebula = [];
+
+    function resize() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = innerWidth;
+      height = innerHeight;
+      canvas.width = Math.floor(width * dpr);
+      canvas.height = Math.floor(height * dpr);
+      canvas.style.width = width + "px";
+      canvas.style.height = height + "px";
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      stars = Array.from({ length: Math.floor(Math.min(260, width * height / 2700)) }, () => ({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        r: Math.random() * 1.45 + .25,
+        a: Math.random() * .85 + .12,
+        s: Math.random() * 1.8 + .4
+      }));
+
+      nebula = Array.from({ length: 8 }, () => ({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        r: Math.random() * 180 + 150,
+        hue: Math.random() > .5 ? "255,80,150" : "95,185,255",
+        a: Math.random() * .12 + .05
+      }));
+    }
+
+    function spawnComet() {
+      const fromLeft = Math.random() > .5;
+      comets.push({
+        x: fromLeft ? -80 : width + 80,
+        y: Math.random() * height * .42,
+        vx: fromLeft ? 6 + Math.random() * 2 : -6 - Math.random() * 2,
+        vy: 3.2 + Math.random() * 1.2,
+        life: 1
+      });
+    }
+
+    function burst(x, y) {
+      for (let i = 0; i < 95; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = Math.random() * 7 + 1.5;
+        sparks.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          r: Math.random() * 2.4 + .7,
+          life: 1,
+          hue: Math.random() > .5 ? 338 : 205
+        });
+      }
+    }
+
+    function drawHeartConstellation(time) {
+      const cx = width / 2;
+      const cy = height / 2 - 18;
+      const scale = Math.min(width, height) * .012;
+      const points = [];
+
+      for (let t = 0; t < Math.PI * 2; t += .22) {
+        const x = 16 * Math.pow(Math.sin(t), 3);
+        const y = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+        points.push({
+          x: cx + x * scale,
+          y: cy + y * scale,
+          pulse: Math.sin(time * .002 + t * 4) * .5 + .5
+        });
+      }
+
+      ctx.beginPath();
+      points.forEach((p, i) => {
+        if (i === 0) ctx.moveTo(p.x, p.y);
+        else ctx.lineTo(p.x, p.y);
+      });
+      ctx.closePath();
+      ctx.strokeStyle = "rgba(255,255,255,.22)";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      for (const p of points) {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 1.2 + p.pulse * 1.7, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(255,230,245,${.35 + p.pulse * .55})`;
+        ctx.fill();
+      }
+    }
+
+    function frame(time) {
+      ctx.clearRect(0, 0, width, height);
+
+      const bg = ctx.createLinearGradient(0, 0, 0, height);
+      bg.addColorStop(0, "#060716");
+      bg.addColorStop(.46, "#11102f");
+      bg.addColorStop(1, "#22091f");
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, width, height);
+
+      for (const n of nebula) {
+        const g = ctx.createRadialGradient(n.x, n.y, 0, n.x, n.y, n.r);
+        g.addColorStop(0, `rgba(${n.hue},${n.a})`);
+        g.addColorStop(1, `rgba(${n.hue},0)`);
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      const aurora = ctx.createLinearGradient(0, height * .16, width, height * .74);
+      aurora.addColorStop(0, "rgba(80,220,255,.0)");
+      aurora.addColorStop(.28, "rgba(80,220,255,.16)");
+      aurora.addColorStop(.5, "rgba(255,90,165,.20)");
+      aurora.addColorStop(.72, "rgba(185,135,255,.16)");
+      aurora.addColorStop(1, "rgba(185,135,255,.0)");
+      ctx.fillStyle = aurora;
+      ctx.beginPath();
+      ctx.moveTo(0, height * .34);
+      for (let x = 0; x <= width; x += 26) {
+        const y = height * .34 + Math.sin(x * .012 + time * .001) * 32 + Math.sin(x * .025 - time * .0008) * 18;
+        ctx.lineTo(x, y);
+      }
+      ctx.lineTo(width, height * .74);
+      ctx.lineTo(0, height * .62);
+      ctx.closePath();
+      ctx.fill();
+
+      for (const s of stars) {
+        const twinkle = Math.sin(time * .0016 * s.s + s.x * .13) * .5 + .5;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r * (.75 + twinkle), 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(255,255,255,${s.a * (.35 + twinkle * .75)})`;
+        ctx.fill();
+      }
+
+      drawHeartConstellation(time);
+
+      if (Math.random() < .008) spawnComet();
+
+      for (let i = comets.length - 1; i >= 0; i--) {
+        const c = comets[i];
+        c.x += c.vx;
+        c.y += c.vy;
+        c.life -= .011;
+
+        const tail = 92;
+        const g = ctx.createLinearGradient(c.x, c.y, c.x - c.vx * tail, c.y - c.vy * tail);
+        g.addColorStop(0, `rgba(255,255,255,${c.life})`);
+        g.addColorStop(.45, `rgba(255,130,185,${c.life * .48})`);
+        g.addColorStop(1, "rgba(255,130,185,0)");
+
+        ctx.strokeStyle = g;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(c.x, c.y);
+        ctx.lineTo(c.x - c.vx * tail, c.y - c.vy * tail);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(c.x, c.y, 2.4, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(255,255,255,.95)";
+        ctx.fill();
+
+        if (c.life <= 0 || c.x < -180 || c.x > width + 180 || c.y > height + 160) {
+          comets.splice(i, 1);
+        }
+      }
+
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const p = sparks[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vx *= .985;
+        p.vy *= .985;
+        p.life -= .018;
+
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r * p.life, 0, Math.PI * 2);
+        ctx.fillStyle = `hsla(${p.hue}, 100%, 76%, ${p.life})`;
+        ctx.fill();
+
+        if (p.life <= 0) sparks.splice(i, 1);
+      }
+
+      requestAnimationFrame(frame);
+    }
+
+    scene.addEventListener("pointerdown", event => {
+      burst(event.clientX, event.clientY);
+      if (navigator.vibrate) navigator.vibrate([18, 28, 18]);
+    });
+
+    window.addEventListener("resize", resize);
+    resize();
+    requestAnimationFrame(frame);
+
+    setInterval(() => {
+      burst(width / 2, height / 2);
+    }, 3600);
+  </script>
+</body>
+</html>
